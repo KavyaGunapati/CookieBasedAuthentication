@@ -7,8 +7,14 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
-
+using Serilog;
+Log.Logger=new LoggerConfiguration()
+       .MinimumLevel.Debug()
+       .WriteTo.Console()
+       .WriteTo.File("logs/log.text",rollingInterval:RollingInterval.Day)
+       .CreateLogger();
 var builder = WebApplication.CreateBuilder(args);
+
 builder.Services.AddSwaggerGen(options =>
 {
     options.AddSecurityDefinition("Bearer",new OpenApiSecurityScheme
@@ -50,8 +56,20 @@ builder.Services.AddAuthentication(options =>
     options.DefaultChallengeScheme=CookieAuthenticationDefaults.AuthenticationScheme;
 }).AddCookie(options =>
 {
-    options.LoginPath="/api/auth/login";
-    options.LogoutPath="/api/auth/logout";
+   
+    options.Events=new CookieAuthenticationEvents
+    {
+        OnRedirectToLogin = cnt =>
+        {
+            cnt.Response.StatusCode=StatusCodes.Status401Unauthorized;
+            return Task.CompletedTask;
+        },
+        OnRedirectToAccessDenied = cnt =>
+        {
+            cnt.Response.StatusCode=StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        }
+    };
     options.SlidingExpiration=true;
     options.ExpireTimeSpan=TimeSpan.FromHours(3);
     options.Cookie.Name="Authorization";

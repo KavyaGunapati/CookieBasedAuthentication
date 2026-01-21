@@ -58,7 +58,6 @@ namespace MainAPI.Controller
             {
                 IsPersistent=true,
                 ExpiresUtc=DateTime.UtcNow.AddHours(1)
-                
             });  
         }
     }
